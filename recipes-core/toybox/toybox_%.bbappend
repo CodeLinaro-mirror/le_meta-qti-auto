@@ -2,6 +2,8 @@ DEPENDS = "kern-tools-native"
 FILESEXTRAPATHS:prepend := "${THISDIR}/toybox:"
 SRC_URI += "file://toybox_utilities.cfg"
 
+CFLAGS += "${SECURITY_CFLAGS}"
+
 # returns all the elements from the src uri that are .cfg files
 def find_cfgs(d):
     sources=src_patches(d, True)
