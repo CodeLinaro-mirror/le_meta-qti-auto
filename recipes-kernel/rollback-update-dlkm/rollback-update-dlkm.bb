@@ -18,12 +18,11 @@ SRC_URI = "file://vendor/qcom/opensource/nad-core-kernel/rollback-update"
 
 S = "${WORKDIR}/vendor/qcom/opensource/nad-core-kernel/rollback-update"
 
-EXTRA_OEMAKE += "TARGET_SUPPORT=${BASEMACHINE}"
-
 do_compile() {
 
     cd ${WORKSPACE}/kernel-${PREFERRED_VERSION_linux-msm}/kernel_platform
     export SMC_HDR_PATH="${RECIPE_SYSROOT}/usr/include"
+    export TARGET_BOARD="${BASEMACHINE}"
 
     BUILD_CONFIG=${KERNEL_BUILD_CONFIG} \
     EXT_MODULES=../../vendor/qcom/opensource/nad-core-kernel/rollback-update \
