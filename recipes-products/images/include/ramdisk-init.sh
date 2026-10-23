@@ -722,28 +722,49 @@ MountSystem () {
     return ${STATUS_OK}
 }
 
-MountSystemrw() {
-    GetUbiVolumeID ${SYS_UBI_DEV_NUM} "systemrw"
+MountSystemdOverlay() {
+    busybox mkdir -p ${ROOT_MOUNT}/data/lib-systemd-system
+    busybox mkdir -p ${ROOT_MOUNT}/data/lib-systemd-system-work
+    busybox mkdir -p ${ROOT_MOUNT}/data/etc-systemd-system
+    busybox mkdir -p ${ROOT_MOUNT}/data/etc-systemd-system-work
+
+    busybox.suid mount -t overlay overlay ${ROOT_MOUNT}/lib/systemd/system -o lowerdir=${ROOT_MOUNT}/lib/systemd/system,upperdir=${ROOT_MOUNT}/data/lib-systemd-system,workdir=${ROOT_MOUNT}/data/lib-systemd-system-work,noexec,nosuid,nodev,override_creds=off
+
+    busybox.suid mount -t overlay overlay ${ROOT_MOUNT}/etc/systemd/system -o lowerdir=${ROOT_MOUNT}/etc/systemd/system,upperdir=${ROOT_MOUNT}/data/etc-systemd-system,workdir=${ROOT_MOUNT}/data/etc-systemd-system-work,noexec,nosuid,nodev,override_creds=off
+
+    return ${STATUS_OK}
+}
+
+MountUserfs() {
+    GetUbiVolumeID ${SYS_UBI_DEV_NUM} "usrfs"
     if [ "${GetUbiVolumeID_RESULT}" == "" ]; then
-        LOGD "Cannot get 'systemrw' volume."
+        LOGD "Cannot get 'usrfs' volume."
         return ${STATUS_ERR}
     fi
     vol=${GetUbiVolumeID_RESULT}
 
     char_device=/dev/ubi${SYS_UBI_DEV_NUM}_${vol}
 
-    busybox.suid mount -t ubifs "${char_device}" ${ROOT_MOUNT}/systemrw -o bulk_read,rw,noexec,nosuid,nodev
+    busybox.suid mount -t ubifs "${char_device}" ${ROOT_MOUNT}/data -o bulk_read,rw,nosuid,nodev
+
     return ${STATUS_OK}
 }
 
-MountSystemdOverlay() {
-    busybox mkdir -p ${ROOT_MOUNT}/systemrw/lib-systemd-system
-    busybox mkdir -p ${ROOT_MOUNT}/systemrw/lib-systemd-system-work
-    busybox mkdir -p ${ROOT_MOUNT}/systemrw/etc-systemd-system
-    busybox mkdir -p ${ROOT_MOUNT}/systemrw/etc-systemd-system-work
+MountOverlay() {
+    busybox.suid mount -t overlay overlay ${ROOT_MOUNT}/etc -o lowerdir=${ROOT_MOUNT}/etc,upperdir=${ROOT_MOUNT}/data/etc,workdir=${ROOT_MOUNT}/data/etc-work,override_creds=off
 
-    busybox.suid mount -t overlay overlay ${ROOT_MOUNT}/lib/systemd/system -o lowerdir=${ROOT_MOUNT}/lib/systemd/system,upperdir=${ROOT_MOUNT}/systemrw/lib-systemd-system,workdir=${ROOT_MOUNT}/systemrw/lib-systemd-system-work,noexec,nosuid,nodev
-    busybox.suid mount -t overlay overlay ${ROOT_MOUNT}/etc/systemd/system -o lowerdir=${ROOT_MOUNT}/etc/systemd/system,upperdir=${ROOT_MOUNT}/systemrw/etc-systemd-system,workdir=${ROOT_MOUNT}/systemrw/etc-systemd-system-work,noexec,nosuid,nodev
+    busybox.suid mount -t overlay overlay ${ROOT_MOUNT}/usr/bin -o lowerdir=${ROOT_MOUNT}/usr/bin,upperdir=${ROOT_MOUNT}/data/usr-bin,workdir=${ROOT_MOUNT}/data/usr-bin-work,override_creds=off
+
+    busybox.suid mount -t overlay overlay ${ROOT_MOUNT}/usr/sbin -o lowerdir=${ROOT_MOUNT}/usr/sbin,upperdir=${ROOT_MOUNT}/data/usr-sbin,workdir=${ROOT_MOUNT}/data/usr-sbin-work,override_creds=off
+
+    busybox.suid mount -t overlay overlay ${ROOT_MOUNT}/usr/lib -o lowerdir=${ROOT_MOUNT}/usr/lib,upperdir=${ROOT_MOUNT}/data/usr-lib,workdir=${ROOT_MOUNT}/data/usr-lib-work,override_creds=off
+
+    busybox.suid mount -t overlay overlay ${ROOT_MOUNT}/lib -o lowerdir=${ROOT_MOUNT}/lib,upperdir=${ROOT_MOUNT}/data/lib,workdir=${ROOT_MOUNT}/data/lib-work,override_creds=off
+
+    busybox.suid mount -t overlay overlay ${ROOT_MOUNT}/bin -o lowerdir=${ROOT_MOUNT}/bin,upperdir=${ROOT_MOUNT}/data/bin,workdir=${ROOT_MOUNT}/data/bin-work,override_creds=off
+
+    busybox.suid mount -t overlay overlay ${ROOT_MOUNT}/sbin -o lowerdir=${ROOT_MOUNT}/sbin,upperdir=${ROOT_MOUNT}/data/sbin,workdir=${ROOT_MOUNT}/data/sbin-work,override_creds=off
+
     return ${STATUS_OK}
 }
 
@@ -771,7 +792,6 @@ MainBoot() {
             return ${STATUS_ERR}
         fi
     done
-
     local tasks_list2="
                     MoveMountToSystem
                     SwitchToSystem
@@ -779,16 +799,24 @@ MainBoot() {
     if [ -e ${ENABLE_SYSTEMD_OVERLAY} ]
     then
         tasks_list2="
-                    MountSystemrw
                     MountSystemdOverlay
                     $tasks_list2
                     "
     fi
+
+    # MountUserfs always runs, and always first
+    tasks_list2="
+                    MountUserfs
+                    $tasks_list2
+                    "
+
     for task2 in ${tasks_list2}; do
         ${task2}
         if [ $? -ne ${STATUS_OK} ]; then
             LOGD "Error: ${task2} failed"
             return ${STATUS_ERR}
+        else
+            LOGD "Init: ${task2} done"
         fi
     done
     return ${STATUS_OK}
