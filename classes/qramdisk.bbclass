@@ -59,6 +59,35 @@ fakeroot do_ramdisk_create() {
         mkdir -p ${RAMDISKDIR}/proc
         mkdir -p ${RAMDISKDIR}/sys
         cd ${RAMDISKDIR}
+
+        # Copies the minimal console-logging dlt-stub library (and its conf) into
+        # the current ramdisk dir (lib/, etc/) instead of the real dlt-daemon-provided libdlt.so.
+        copy_dlt_stub_libs() {
+            cp ${DEPLOY_DIR_IMAGE}/dlt-stub/libdlt* lib/
+            if ${@oe.utils.conditional('DEBUG_BUILD', '1', 'true', 'false', d)}; then
+                cp ${COREBASE}/meta-qti-auto/recipes-extended/dlt-stub/files/dlt-stub-debug.conf etc/dlt-stub.conf
+            else
+                cp ${COREBASE}/meta-qti-auto/recipes-extended/dlt-stub/files/dlt-stub-perf.conf etc/dlt-stub.conf
+            fi
+        }
+
+        # Copies the minimal console-logging diag-stub, logcat-stub and commonlog-lib-stub
+        # libraries (and the clog-stub conf) into the current ramdisk dir (lib/, etc/)
+        # instead of the real diag/liblog/commonlog-lib-provided libraries.
+        copy_commonlog_stub_libs() {
+            cp ${DEPLOY_DIR_IMAGE}/dlt-stub/libdlt* lib/
+            cp ${DEPLOY_DIR_IMAGE}/diag-stub/libdiag* lib/
+            cp ${DEPLOY_DIR_IMAGE}/logcat-stub/liblog* lib/
+            cp ${DEPLOY_DIR_IMAGE}/commonlog-lib-stub/libclog* lib/
+            if ${@oe.utils.conditional('DEBUG_BUILD', '1', 'true', 'false', d)}; then
+                cp ${COREBASE}/meta-qti-auto/recipes-extended/dlt-stub/files/dlt-stub-debug.conf etc/dlt-stub.conf
+                cp ${COREBASE}/meta-qti-auto/recipes-extended/commonlog-lib-stub/files/clog-stub-debug.conf etc/clog-stub.conf
+            else
+                cp ${COREBASE}/meta-qti-auto/recipes-extended/dlt-stub/files/dlt-stub-perf.conf etc/dlt-stub.conf
+                cp ${COREBASE}/meta-qti-auto/recipes-extended/commonlog-lib-stub/files/clog-stub-perf.conf etc/clog-stub.conf
+            fi
+        }
+
         ln -s bin sbin
         if [[ "${TOYBOX_RAMDISK}" == "True" ]]; then
             cp ${IMAGE_ROOTFS}/usr/lib/libcrypt.so.2 lib/libcrypt.so.2
@@ -219,14 +248,12 @@ fakeroot do_ramdisk_create() {
                 cp ${IMAGE_ROOTFS}/usr/lib/modules/smcinvoke.ko lib/modules/
                 cp ${IMAGE_ROOTFS}/usr/lib/modules/rollback_update.ko lib/modules/
 
+                if ${@bb.utils.contains('MACHINE_FEATURES', 'dlt-logging', 'true', 'false', d)}; then
+                    copy_dlt_stub_libs
+                fi
+
                 if ${@bb.utils.contains('MACHINE_FEATURES', 'commonlog', 'true', 'false', d)}; then
-                    cp ${IMAGE_ROOTFS}/usr/lib/libclog* lib/
-                    cp ${IMAGE_ROOTFS}/usr/lib/libcfg* lib/
-                    if ${@oe.utils.conditional('DEBUG_BUILD', '1', 'true', 'false', d)}; then
-                        cp ${COREBASE}/meta-qti-auto/recipes-extended/commonlog/files/commonlog-console-debug.conf etc/commonlog.conf
-                     else
-                        cp ${COREBASE}/meta-qti-auto/recipes-extended/commonlog/files/commonlog-console-perf.conf etc/commonlog.conf
-                    fi
+                    copy_commonlog_stub_libs
                 fi
 
                 ln -s busybox bin/dd
@@ -339,19 +366,17 @@ fakeroot do_ramdisk_create() {
             cp ${IMAGE_ROOTFS}/etc/gpfspath_le_oem_config.xml etc/
             cp ${IMAGE_ROOTFS}/usr/lib/modules/smcinvoke.ko lib/modules/
             cp ${IMAGE_ROOTFS}/lib/modules/${KERNEL_VERSION}/dm-crypt.ko lib/modules/
+
             if ${@bb.utils.contains('MACHINE_FEATURES', 'dlt-logging', 'true', 'false', d)}; then
-                cp ${IMAGE_ROOTFS}/usr/lib/libdlt* lib/
                 cp ${IMAGE_ROOTFS}/usr/lib/libminkipc_dlt_lo* lib/
             fi
 
+            if ${@bb.utils.contains('MACHINE_FEATURES', 'dlt-logging', 'true', 'false', d)}; then
+                copy_dlt_stub_libs
+            fi
+
             if ${@bb.utils.contains('MACHINE_FEATURES', 'commonlog', 'true', 'false', d)}; then
-                cp ${IMAGE_ROOTFS}/usr/lib/libclog* lib/
-                cp ${IMAGE_ROOTFS}/usr/lib/libcfg* lib/
-                   if ${@oe.utils.conditional('DEBUG_BUILD', '1', 'true', 'false', d)}; then
-                        cp ${COREBASE}/meta-qti-auto/recipes-extended/commonlog/files/commonlog-console-debug.conf etc/commonlog.conf
-                     else
-                        cp ${COREBASE}/meta-qti-auto/recipes-extended/commonlog/files/commonlog-console-perf.conf etc/commonlog.conf
-                    fi
+                copy_commonlog_stub_libs
             fi
 
             if ${@bb.utils.contains('MACHINE_FEATURES', 'emmc-boot', 'false', 'true', d)}; then
@@ -428,3 +453,7 @@ fakeroot do_ramdisk_create() {
 }
 
 addtask do_ramdisk_create after do_image before do_makeboot
+
+# Ensure logging stubs are deployed before FDE ramdisk creation
+do_ramdisk_create[depends] += "${@bb.utils.contains('MACHINE_FEATURES', 'dlt-logging', 'dlt-stub:do_deploy', '', d)}"
+do_ramdisk_create[depends] += "${@bb.utils.contains('MACHINE_FEATURES', 'commonlog', 'dlt-stub:do_deploy commonlog-lib-stub:do_deploy diag-stub:do_deploy logcat-stub:do_deploy', '', d)}"
