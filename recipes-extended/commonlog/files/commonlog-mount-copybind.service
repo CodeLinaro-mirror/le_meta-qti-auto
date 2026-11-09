@@ -7,6 +7,8 @@ DefaultDependencies=no
 Conflicts=shutdown.target
 Before=local-fs.target
 Before=shutdown.target
+Requires=systemrw.mount
+After=systemrw.mount
 
 [Service]
 Type=oneshot
