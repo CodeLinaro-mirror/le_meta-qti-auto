@@ -22,6 +22,7 @@ VOLATILE_BINDS:sa525m:qti-distro-tele-debug = "\
 /systemrw/sap.conf /etc/sap.conf\n\
 /systemrw/apdr.conf /etc/apdr.conf\n\
 /systemrw/eCall.conf /etc/eCall.conf target=multi-user.target\n\
+/systemrw/msdsettings.txt /etc/msdsettings.txt target=multi-user.target\n\
 /systemrw/telux_chrony-sock.conf /etc/telux_chrony-sock.conf\n\
 /systemrw/telux_power_refd.conf /etc/telux_power_refd.conf target=multi-user.target\n\
 /systemrw/vsomeip-sensor_service.json /usr/etc/vsomeip/SensorInterface/vsomeip-sensor_service.json\n\
