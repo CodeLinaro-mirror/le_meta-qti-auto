@@ -34,22 +34,17 @@
 
 NON-HLOS.ubi            firmware
 tz.mbn                  tz
-multi_image.mbn         multi_image
+multi_image.mbn         multi_oem
 abl_userdebug.elf       abl
-sec.dat                 sec
 apdp.mbn                apdp
-multi_image_qti.mbn     multi_image_qti
-devcfg_low_ddr.mbn      tz_devcfg
+multi_image_qti.mbn     multi_qti
+devcfg_auto.mbn         tz_devcfg
 qupv3fw.elf             qupfw
-hyp.mbn                 hyp
-rpm.mbn                 rpm
-sec.dat                 sec
 dtbo.img                dtbo
 xbl_config.elf          xbl_config
 boot.img                boot
 aop.mbn                 aop
 cpucp.elf               cpucpfw
-devcfg_auto.mbn         tz_devcfg
 aop_devcfg.mbn          aop_devcfg
 cmnlib64.mbn            cmnlib64
 xbl_ramdump.elf         xbl_ramdump
