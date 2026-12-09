@@ -13,7 +13,7 @@ SRC_URI += "file://mvm.rules"
 
 S = "${WORKDIR}/vendor/qcom/opensource/mvm-kernel"
 
-inherit pkgconfig module systemd deploy qdlkm
+inherit pkgconfig module systemd deploy qdlkm useradd
 
 FILESPATH =+ "${WORKSPACE}:"
 
@@ -66,3 +66,5 @@ FILES:${PN} += "${nonarch_base_libdir}/modules/*"
 FILES:${PN} += "${sysconfdir}/udev/rules.d/mvm.rules"
 RPROVIDES:${PN} += "mvm-dlkm"
 RPROVIDES:${PN} += "kernel-module-mvm-${KERNEL_VERSION}"
+USERADD_PACKAGES = "${PN}"
+USERADD_PARAM:${PN} += "-u 3019 -U mvm;"
