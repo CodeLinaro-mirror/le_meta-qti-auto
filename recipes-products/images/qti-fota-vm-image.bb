@@ -25,6 +25,7 @@ CORE_IMAGE_EXTRA_INSTALL += " \
     ${MLIBPREFIX}systemd-machine-units \
     ${MLIBPREFIX}packagegroup-qti-telematics \
     ${MLIBPREFIX}packagegroup-qti-data-vm \
+    ${MLIBPREFIX}packagegroup-commonlog \
 "
 
 TOOLCHAIN_TARGET_TASK += "telux"
